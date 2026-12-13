@@ -1,8 +1,14 @@
-import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, Platform, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { APP_CONFIG } from '../utils/constants';
+import { useAuthStore } from '../store/useAuthStore';
+import { backupToDrive } from '../utils/backupService';
 import { useTranslation } from 'react-i18next';
+import { SUPPORT_OPTIONS } from '../features/support/supportProducts';
+import { useSupportPurchases } from '../features/support/SupportPurchaseProvider';
 
 type SettingItemProps = {
     icon: keyof typeof Ionicons.glyphMap;
@@ -10,12 +16,15 @@ type SettingItemProps = {
     subtitle?: string;
     onPress: () => void;
     color?: string;
+    disabled?: boolean;
 };
 
-const SettingItem = ({ icon, title, subtitle, onPress, color = '#3B82F6' }: SettingItemProps) => (
+const SettingItem = ({ icon, title, subtitle, onPress, color = '#3B82F6', disabled = false }: SettingItemProps) => (
     <TouchableOpacity
         onPress={onPress}
-        className="flex-row items-center bg-gray-800 p-4 rounded-xl mb-3 border border-gray-700 active:bg-gray-700"
+        disabled={disabled}
+        accessibilityState={{ disabled }}
+        className={`flex-row items-center bg-gray-800 p-4 rounded-xl mb-3 border border-gray-700 ${disabled ? 'opacity-50' : 'active:bg-gray-700'}`}
     >
         <View className={`w-10 h-10 rounded-full items-center justify-center mr-4`} style={{ backgroundColor: `${color}20` }}>
             <Ionicons name={icon} size={20} color={color} />
@@ -28,16 +37,46 @@ const SettingItem = ({ icon, title, subtitle, onPress, color = '#3B82F6' }: Sett
     </TouchableOpacity>
 );
 
-import { useNavigation } from '@react-navigation/native';
-import { useAuthStore } from '../store/useAuthStore';
-import { backupToDrive } from '../utils/backupService';
-import React, { useState } from 'react';
-
-export default function SettingsScreen() {
+export default function SettingsScreen({ route }: any) {
     const { t, i18n } = useTranslation();
     const navigation = useNavigation<any>();
     const { isAuthenticated } = useAuthStore();
     const [isBackingUp, setIsBackingUp] = useState(false);
+    const [isLoadingSupportProducts, setIsLoadingSupportProducts] = useState(false);
+    const [isSupportModalVisible, setIsSupportModalVisible] = useState(false);
+    const { connected, products, fetchProducts, purchaseSupportProduct } = useSupportPurchases();
+
+    useEffect(() => {
+        if (Platform.OS !== 'android' || !connected) {
+            return;
+        }
+
+        let isActive = true;
+        setIsLoadingSupportProducts(true);
+        fetchProducts({
+            skus: SUPPORT_OPTIONS.map(({ productId }) => productId),
+            type: 'in-app',
+        })
+            .catch((error) => {
+                console.error('Failed to load Google Play support products', error);
+            })
+            .finally(() => {
+                if (isActive) {
+                    setIsLoadingSupportProducts(false);
+                }
+            });
+
+        return () => {
+            isActive = false;
+        };
+    }, [connected, fetchProducts]);
+
+    useEffect(() => {
+        if (route?.params?.openSupportModal) {
+            setIsSupportModalVisible(true);
+            navigation.setParams({ openSupportModal: undefined });
+        }
+    }, [route?.params?.openSupportModal, navigation]);
 
     const handleBackup = async () => {
         if (!isAuthenticated) {
@@ -112,6 +151,16 @@ export default function SettingsScreen() {
                         onPress={() => handlePress("Backup")}
                         color="#10B981"
                     />
+
+                    {Platform.OS === 'android' && (
+                        <SettingItem
+                            icon="heart"
+                            title={t('common.supportDeveloper')}
+                            subtitle={t('common.supportDeveloperDescription')}
+                            onPress={() => setIsSupportModalVisible(true)}
+                            color="#10B981"
+                        />
+                    )}
                 </View>
 
                 <View className="mb-6">
@@ -143,6 +192,51 @@ export default function SettingsScreen() {
                     <Text className="text-gray-600 text-sm">{t('common.version')} {APP_CONFIG.APP_VERSION}</Text>
                 </View>
             </ScrollView>
+
+            <Modal
+                visible={isSupportModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setIsSupportModalVisible(false)}
+            >
+                <View className="flex-1 bg-black/70 justify-center items-center p-6">
+                    <View className="w-full max-w-md bg-gray-800 rounded-2xl border border-gray-700 overflow-hidden">
+                        <View className="p-6 pb-4 flex-row justify-between items-start">
+                            <View className="flex-1 pr-4">
+                                <Text className="text-white text-xl font-bold">{t('common.supportDeveloper')}</Text>
+                                <Text className="text-gray-400 text-sm mt-1">{t('common.supportDeveloperDescription')}</Text>
+                            </View>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                testID="close-support-modal"
+                                onPress={() => setIsSupportModalVisible(false)}
+                            >
+                                <Ionicons name="close" size={24} color="#9CA3AF" />
+                            </TouchableOpacity>
+                        </View>
+                        <View className="px-6 pb-6">
+                            {SUPPORT_OPTIONS.map(({ productId, titleKey, icon }) => {
+                                const product = products.find((item) => item.id === productId);
+                                const subtitle = isLoadingSupportProducts
+                                    ? t('common.supportLoading')
+                                    : product?.displayPrice ?? t('common.supportUnavailable');
+
+                                return (
+                                    <SettingItem
+                                        key={productId}
+                                        icon={icon}
+                                        title={t(titleKey)}
+                                        subtitle={subtitle}
+                                        onPress={() => purchaseSupportProduct(productId)}
+                                        color="#10B981"
+                                        disabled={!connected || !product}
+                                    />
+                                );
+                            })}
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }

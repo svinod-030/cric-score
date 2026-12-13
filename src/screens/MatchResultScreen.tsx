@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Linking, Platform, Alert } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, Linking, Platform, Alert, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
 import Share from 'react-native-share';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMatchStore } from '../store/useMatchStore';
 import { ScorecardSection } from '../components/ScorecardSection';
 import { OverSummarySection } from '../components/OverSummarySection';
@@ -21,6 +22,7 @@ import { SeriesResultCard } from '../features/series/components/SeriesResultCard
 
 // The result text sits on the picture, so give it a soft shadow instead of a dark band behind it
 const RESULT_SHADOW = { textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 };
+const SUPPORT_PROMPT_NEVER_KEY = 'supportDeveloperPromptNever';
 
 export default function MatchResultScreen({ navigation, route }: any) {
     const { t } = useTranslation();
@@ -29,15 +31,50 @@ export default function MatchResultScreen({ navigation, route }: any) {
     const viewShotRef = useRef<any>(null);
     const [isSharing, setIsSharing] = React.useState(false);
     const [shouldShowConfetti, setShouldShowConfetti] = React.useState(false);
+    const [isSupportPromptVisible, setIsSupportPromptVisible] = React.useState(false);
+    const supportPromptCheckedFor = useRef<string | undefined>(undefined);
 
     // Use passed match data (history) OR current active state
     const matchData = route.params?.matchData || state;
     const { matchResult, innings1, innings2, teamAPlayers, teamBPlayers } = matchData;
     const isHistoryView = !!route.params?.matchData;
+    const hasCompletedMatch = !!matchResult && !!matchData.completedAt;
 
     // Matches of a series show the series score and can only be deleted together with the series.
     const series = useSeriesStore((s) => s.series.find(x => x.id === matchData.seriesId));
     const isSeriesActive = !!series && !series.endedAt;
+
+    useEffect(() => {
+        const completedAt = matchData.completedAt;
+        if (
+            Platform.OS !== 'android'
+            || isHistoryView
+            || !hasCompletedMatch
+            || !completedAt
+            || supportPromptCheckedFor.current === completedAt
+        ) {
+            return;
+        }
+
+        supportPromptCheckedFor.current = completedAt;
+        let isActive = true;
+        AsyncStorage.getItem(SUPPORT_PROMPT_NEVER_KEY)
+            .then((neverShowAgain) => {
+                if (isActive && neverShowAgain !== 'true') {
+                    setIsSupportPromptVisible(true);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load developer support prompt preference', error);
+                if (isActive) {
+                    setIsSupportPromptVisible(true);
+                }
+            });
+
+        return () => {
+            isActive = false;
+        };
+    }, [hasCompletedMatch, isHistoryView, matchData.completedAt]);
 
     React.useEffect(() => {
         if (matchResult && matchResult.winner !== 'Draw' && matchData.completedAt) {
@@ -57,6 +94,21 @@ export default function MatchResultScreen({ navigation, route }: any) {
             index: 0,
             routes: [{ name: 'HomeTabs' }],
         });
+    };
+
+    const handleSupportNow = () => {
+        setIsSupportPromptVisible(false);
+        navigation.popTo('HomeTabs', { screen: t('common.settings'), params: { openSupportModal: true } });
+    };
+
+    const handleNeverShowSupportPrompt = async () => {
+        try {
+            await AsyncStorage.setItem(SUPPORT_PROMPT_NEVER_KEY, 'true');
+            setIsSupportPromptVisible(false);
+        } catch (error) {
+            console.error('Failed to save developer support prompt preference', error);
+            Alert.alert(t('common.error'), t('common.supportPreferenceSaveFailed'));
+        }
     };
 
     const handleEndSeries = () => {
@@ -301,6 +353,47 @@ export default function MatchResultScreen({ navigation, route }: any) {
                     </View>
                 </ScrollView>
                 <Confetti active={!isSharing && shouldShowConfetti} />
+                <Modal
+                    visible={isSupportPromptVisible}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setIsSupportPromptVisible(false)}
+                >
+                    <View className="flex-1 bg-black/70 justify-center items-center p-6">
+                        <View className="w-full max-w-md bg-gray-800 rounded-2xl p-6 border border-gray-700">
+                            <View className="items-center mb-4">
+                                <Ionicons name="heart" size={32} color="#34D399" />
+                                <Text className="text-white text-xl font-bold text-center mt-3">
+                                    {t('common.supportPromptTitle')}
+                                </Text>
+                                <Text className="text-gray-300 text-center mt-2">
+                                    {t('common.supportPromptMessage')}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                className="bg-green-600 p-4 rounded-xl items-center mb-3"
+                                onPress={handleSupportNow}
+                            >
+                                <Text className="text-white font-bold">{t('common.supportNow')}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                className="bg-gray-700 p-4 rounded-xl items-center mb-3"
+                                onPress={() => setIsSupportPromptVisible(false)}
+                            >
+                                <Text className="text-white font-semibold">{t('common.notNow')}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                className="p-3 items-center"
+                                onPress={handleNeverShowSupportPrompt}
+                            >
+                                <Text className="text-gray-400 font-semibold">{t('common.never')}</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
             </SafeAreaView>
         </MatchThemeProvider>
     );

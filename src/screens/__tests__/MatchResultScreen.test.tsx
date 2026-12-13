@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, fireEvent, act, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { render, fireEvent, act, within, waitFor } from '@testing-library/react-native';
+import { Alert, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import MatchResultScreen from '../MatchResultScreen';
 import { useMatchStore } from '../../store/useMatchStore';
 import { useSeriesStore } from '../../features/series/useSeriesStore';
@@ -27,10 +28,13 @@ const completedMatch = (seriesId?: string): MatchState => ({
 });
 
 describe('MatchResultScreen with series', () => {
-    const navigation = { navigate: jest.fn(), goBack: jest.fn(), reset: jest.fn(), replace: jest.fn() };
+    const navigation = { navigate: jest.fn(), popTo: jest.fn(), goBack: jest.fn(), reset: jest.fn(), replace: jest.fn() };
 
     beforeEach(() => {
         jest.clearAllMocks();
+        Platform.OS = 'ios';
+        (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+        (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
         act(() => {
             useMatchStore.getState().resetMatch();
             useMatchStore.setState({ history: [] });
@@ -135,5 +139,89 @@ describe('MatchResultScreen with series', () => {
         expect(getByText('Delete Match')).toBeTruthy();
         expect(queryByText('View Series')).toBeNull();
         expect(getByText('Start New Match')).toBeTruthy();
+    });
+
+    test('prompts to support the developer after a new Android match completes', async () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+
+        const { getByText } = render(<MatchResultScreen navigation={navigation} route={{ params: {} }} />);
+
+        await waitFor(() => expect(getByText('Support now')).toBeTruthy());
+        expect(getByText('Not now')).toBeTruthy();
+        expect(getByText('Never')).toBeTruthy();
+    });
+
+    test('Not now dismisses the prompt without saving a permanent choice', async () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+        const { getByText, queryByText } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => expect(getByText('Not now')).toBeTruthy());
+        fireEvent.press(getByText('Not now'));
+
+        expect(queryByText('Support now')).toBeNull();
+        expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(
+            'supportDeveloperPromptNever',
+            expect.anything()
+        );
+    });
+
+    test('does not prompt again when the developer support preference is set to never', async () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+        const { getByText, queryByText, unmount } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => expect(getByText('Never')).toBeTruthy());
+        fireEvent.press(getByText('Never'));
+
+        await waitFor(() => {
+            expect(AsyncStorage.setItem).toHaveBeenCalledWith('supportDeveloperPromptNever', 'true');
+            expect(queryByText('Support now')).toBeNull();
+        });
+
+        unmount();
+        (AsyncStorage.getItem as jest.Mock).mockResolvedValue('true');
+        const { queryByText: queryPromptAfterReload } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => {
+            expect(AsyncStorage.getItem).toHaveBeenCalledWith('supportDeveloperPromptNever');
+            expect(queryPromptAfterReload('Support now')).toBeNull();
+        });
+    });
+
+    test('does not show the support prompt when viewing a completed match from history', () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+
+        const { queryByText } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: { matchData: match } }} />
+        );
+
+        expect(queryByText('Support now')).toBeNull();
+        expect(AsyncStorage.getItem).not.toHaveBeenCalled();
+    });
+
+    test('opens Settings when support is selected', async () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+        const { getByText } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => expect(getByText('Support now')).toBeTruthy());
+        fireEvent.press(getByText('Support now'));
+
+        expect(navigation.popTo).toHaveBeenCalledWith('HomeTabs', { screen: 'Settings', params: { openSupportModal: true } });
     });
 });
