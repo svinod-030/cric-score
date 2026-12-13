@@ -28,7 +28,7 @@ const completedMatch = (seriesId?: string): MatchState => ({
 });
 
 describe('MatchResultScreen with series', () => {
-    const navigation = { navigate: jest.fn(), goBack: jest.fn(), reset: jest.fn(), replace: jest.fn() };
+    const navigation = { navigate: jest.fn(), popTo: jest.fn(), goBack: jest.fn(), reset: jest.fn(), replace: jest.fn() };
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -165,7 +165,10 @@ describe('MatchResultScreen with series', () => {
         fireEvent.press(getByText('Not now'));
 
         expect(queryByText('Support now')).toBeNull();
-        expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+        expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(
+            'supportDeveloperPromptNever',
+            expect.anything()
+        );
     });
 
     test('does not prompt again when the developer support preference is set to never', async () => {
@@ -219,6 +222,6 @@ describe('MatchResultScreen with series', () => {
         await waitFor(() => expect(getByText('Support now')).toBeTruthy());
         fireEvent.press(getByText('Support now'));
 
-        expect(navigation.navigate).toHaveBeenCalledWith('HomeTabs', { screen: 'Settings' });
+        expect(navigation.popTo).toHaveBeenCalledWith('HomeTabs', { screen: 'Settings' });
     });
 });

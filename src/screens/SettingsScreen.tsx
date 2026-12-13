@@ -3,11 +3,12 @@ import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, Platform } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { ErrorCode, useIAP } from 'expo-iap';
 import { APP_CONFIG } from '../utils/constants';
 import { useAuthStore } from '../store/useAuthStore';
 import { backupToDrive } from '../utils/backupService';
 import { useTranslation } from 'react-i18next';
+import { SUPPORT_OPTIONS } from '../features/support/supportProducts';
+import { useSupportPurchases } from '../features/support/SupportPurchaseProvider';
 
 type SettingItemProps = {
     icon: keyof typeof Ionicons.glyphMap;
@@ -36,48 +37,13 @@ const SettingItem = ({ icon, title, subtitle, onPress, color = '#3B82F6', disabl
     </TouchableOpacity>
 );
 
-const SUPPORT_OPTIONS = [
-    { productId: 'support_coffee', titleKey: 'common.supportCoffee', icon: 'cafe' },
-    { productId: 'support_breakfast', titleKey: 'common.supportBreakfast', icon: 'fast-food' },
-    { productId: 'support_lunch', titleKey: 'common.supportLunch', icon: 'restaurant' },
-] as const;
-
 export default function SettingsScreen() {
     const { t, i18n } = useTranslation();
     const navigation = useNavigation<any>();
     const { isAuthenticated } = useAuthStore();
     const [isBackingUp, setIsBackingUp] = useState(false);
     const [isLoadingSupportProducts, setIsLoadingSupportProducts] = useState(false);
-    const {
-        connected,
-        products,
-        fetchProducts,
-        requestPurchase,
-        finishTransaction,
-    } = useIAP({
-        onPurchaseSuccess: async (purchase) => {
-            if (purchase.purchaseState === 'pending') {
-                Alert.alert(t('common.supportPurchasePendingTitle'), t('common.supportPurchasePending'));
-                return;
-            }
-
-            try {
-                await finishTransaction({ purchase, isConsumable: true });
-                Alert.alert(t('common.supportThankYouTitle'), t('common.supportThankYou'));
-            } catch (error) {
-                console.error('Failed to finish Google Play support purchase', error);
-                Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
-            }
-        },
-        onPurchaseError: (error) => {
-            if (error.code === ErrorCode.UserCancelled) {
-                return;
-            }
-
-            console.error('Google Play support purchase failed', error);
-            Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
-        },
-    });
+    const { connected, products, fetchProducts, purchaseSupportProduct } = useSupportPurchases();
 
     useEffect(() => {
         if (Platform.OS !== 'android' || !connected) {
@@ -103,20 +69,6 @@ export default function SettingsScreen() {
             isActive = false;
         };
     }, [connected, fetchProducts]);
-
-    const handleSupportPurchase = async (productId: string) => {
-        try {
-            await requestPurchase({
-                request: {
-                    google: { skus: [productId] },
-                },
-                type: 'in-app',
-            });
-        } catch (error) {
-            console.error('Failed to start Google Play support purchase', error);
-            Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
-        }
-    };
 
     const handleBackup = async () => {
         if (!isAuthenticated) {
@@ -213,7 +165,7 @@ export default function SettingsScreen() {
                                     icon={icon}
                                     title={t(titleKey)}
                                     subtitle={subtitle}
-                                    onPress={() => handleSupportPurchase(productId)}
+                                    onPress={() => purchaseSupportProduct(productId)}
                                     color="#10B981"
                                     disabled={!connected || !product}
                                 />

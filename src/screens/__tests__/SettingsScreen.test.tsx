@@ -5,14 +5,13 @@ import SettingsScreen from '../SettingsScreen';
 import { useAuthStore } from '../../store/useAuthStore';
 import { backupToDrive } from '../../utils/backupService';
 
-const mockUseIAP = jest.fn();
+const mockUseSupportPurchases = jest.fn();
 
 // Mock dependencies
 jest.mock('../../store/useAuthStore');
 jest.mock('../../utils/backupService');
-jest.mock('expo-iap', () => ({
-    ErrorCode: { UserCancelled: 'user-cancelled' },
-    useIAP: (callbacks: unknown) => mockUseIAP(callbacks),
+jest.mock('../../features/support/SupportPurchaseProvider', () => ({
+    useSupportPurchases: () => mockUseSupportPurchases(),
 }));
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({
@@ -35,12 +34,11 @@ describe('SettingsScreen', () => {
         (useAuthStore as unknown as jest.Mock).mockReturnValue({
             isAuthenticated: false,
         });
-        mockUseIAP.mockReturnValue({
+        mockUseSupportPurchases.mockReturnValue({
             connected: true,
             products: [],
             fetchProducts: jest.fn().mockResolvedValue(undefined),
-            requestPurchase: jest.fn().mockResolvedValue(undefined),
-            finishTransaction: jest.fn().mockResolvedValue(undefined),
+            purchaseSupportProduct: jest.fn().mockResolvedValue(undefined),
         });
     });
 
@@ -86,12 +84,11 @@ describe('SettingsScreen', () => {
             Platform.OS = 'android';
             const fetchProducts = jest.fn().mockResolvedValue(undefined);
             const requestPurchase = jest.fn().mockResolvedValue(undefined);
-            mockUseIAP.mockReturnValue({
+            mockUseSupportPurchases.mockReturnValue({
                 connected: true,
                 products: [{ id: 'support_coffee', displayPrice: '₹99' }],
                 fetchProducts,
-                requestPurchase,
-                finishTransaction: jest.fn().mockResolvedValue(undefined),
+                purchaseSupportProduct: requestPurchase,
             });
 
             const { getByText } = render(<SettingsScreen />);
@@ -105,10 +102,7 @@ describe('SettingsScreen', () => {
             fireEvent.press(getByText('Buy me a coffee'));
 
             await waitFor(() => {
-                expect(requestPurchase).toHaveBeenCalledWith({
-                    request: { google: { skus: ['support_coffee'] } },
-                    type: 'in-app',
-                });
+                expect(requestPurchase).toHaveBeenCalledWith('support_coffee');
             });
         });
 

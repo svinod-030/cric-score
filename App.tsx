@@ -4,6 +4,7 @@ import AppNavigator from './src/navigation/AppNavigator';
 import './src/i18n';
 import UpdateModal from './src/components/UpdateModal';
 import { checkVersion, VersionCheckResult } from './src/utils/versionCheckService';
+import { SupportPurchaseProvider } from './src/features/support/SupportPurchaseProvider';
 
 export default function App() {
   const [updateInfo, setUpdateInfo] = useState<VersionCheckResult | null>(null);
@@ -22,14 +23,16 @@ export default function App() {
   }, []);
 
   return (
-    <>
-      <AppNavigator />
-      <UpdateModal
-        visible={showUpdateModal}
-        onClose={() => setShowUpdateModal(false)}
-        latestVersion={updateInfo?.latestVersion || ''}
-        storeUrl={updateInfo?.storeUrl || ''}
-      />
-    </>
+    <SupportPurchaseProvider>
+      <>
+        <AppNavigator />
+        <UpdateModal
+          visible={showUpdateModal}
+          onClose={() => setShowUpdateModal(false)}
+          latestVersion={updateInfo?.latestVersion || ''}
+          storeUrl={updateInfo?.storeUrl || ''}
+        />
+      </>
+    </SupportPurchaseProvider>
   );
 }
