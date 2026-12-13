@@ -29,9 +29,10 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
     const finishTransactionRef = useRef<IAPState['finishTransaction'] | undefined>(undefined);
     const finishingPurchaseTokens = useRef(new Set<string>());
     const finishedPurchaseTokens = useRef(new Set<string>());
+    const requestedProductIds = useRef(new Set<string>());
 
     const finishSupportPurchase = useCallback(async (purchase: SupportPurchase, notifyUser: boolean) => {
-        const purchaseToken = purchase.purchaseToken ?? purchase.purchaseTokenAndroid;
+        const purchaseToken = purchase.purchaseToken;
         if (!purchaseToken) {
             console.error('Unable to complete support purchase without a Google Play purchase token');
             if (notifyUser) {
@@ -54,6 +55,7 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
         try {
             await finishTransaction({ purchase, isConsumable: true });
             finishedPurchaseTokens.current.add(purchaseToken);
+            requestedProductIds.current.delete(purchase.productId);
             if (notifyUser) {
                 Alert.alert(t('common.supportThankYouTitle'), t('common.supportThankYou'));
             }
@@ -83,10 +85,14 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
             }
 
             if (purchase.purchaseState === 'purchased' && SUPPORT_PRODUCT_IDS.includes(purchase.productId)) {
-                await finishSupportPurchase(purchase, true);
+                await finishSupportPurchase(
+                    purchase,
+                    requestedProductIds.current.has(purchase.productId)
+                );
             }
         },
         onPurchaseError: (error) => {
+            requestedProductIds.current.clear();
             if (error.code === ErrorCode.UserCancelled) {
                 return;
             }
@@ -130,17 +136,22 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
                 && SUPPORT_PRODUCT_IDS.includes(purchase.productId)
             )
             .forEach((purchase) => {
-                void finishSupportPurchase(purchase, false);
+                void finishSupportPurchase(
+                    purchase,
+                    requestedProductIds.current.has(purchase.productId)
+                );
             });
     }, [availablePurchases, finishSupportPurchase]);
 
     const purchaseSupportProduct = useCallback(async (productId: string) => {
+        requestedProductIds.current.add(productId);
         try {
             await requestPurchase({
                 request: { google: { skus: [productId] } },
                 type: 'in-app',
             });
         } catch (error) {
+            requestedProductIds.current.delete(productId);
             console.error('Failed to start Google Play support purchase', error);
         }
     }, [requestPurchase]);

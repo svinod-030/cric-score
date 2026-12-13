@@ -104,6 +104,46 @@ describe('SupportPurchaseProvider', () => {
         expect(Alert.alert).not.toHaveBeenCalled();
     });
 
+    test('thanks the user if recovery finishes a purchase before its success callback', async () => {
+        const purchase = makePurchase('purchased');
+        let availablePurchases: IapPurchase[] = [];
+        mockUseIAP.mockImplementation((callbacks: UseIAPOptions) => {
+            purchaseListeners = callbacks;
+            return {
+                connected: true,
+                products: [],
+                availablePurchases,
+                fetchProducts: jest.fn().mockResolvedValue(undefined),
+                requestPurchase,
+                finishTransaction,
+                getAvailablePurchases,
+            };
+        });
+
+        const { getByText, rerender } = render(
+            <SupportPurchaseProvider>
+                <PurchaseButton />
+            </SupportPurchaseProvider>
+        );
+        fireEvent.press(getByText(/buy coffee/i));
+        availablePurchases = [purchase];
+        rerender(
+            <SupportPurchaseProvider>
+                <PurchaseButton />
+            </SupportPurchaseProvider>
+        );
+
+        await waitFor(() => {
+            expect(finishTransaction).toHaveBeenCalledWith({ purchase, isConsumable: true });
+            expect(Alert.alert).toHaveBeenCalledWith('Thank you!', 'Your support means a lot.');
+        });
+        await act(async () => {
+            await purchaseListeners?.onPurchaseSuccess?.(purchase);
+        });
+
+        expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
+
     test('finishes a successful purchase and thanks the user once', async () => {
         const purchase = makePurchase('purchased');
         render(
@@ -138,7 +178,7 @@ describe('SupportPurchaseProvider', () => {
 
     test('does not show an error alert when the purchase is cancelled', async () => {
         requestPurchase.mockImplementationOnce(async () => {
-            purchaseListeners?.onPurchaseError?.({ code: 'user-cancelled' } as IapPurchaseError);
+            purchaseListeners?.onPurchaseError?.({ code: 'user-cancelled' } as unknown as IapPurchaseError);
             throw new Error('purchase-cancelled');
         });
         const { getByText } = render(
@@ -147,7 +187,7 @@ describe('SupportPurchaseProvider', () => {
             </SupportPurchaseProvider>
         );
 
-        fireEvent.press(getByText('Buy coffee'));
+        fireEvent.press(getByText(/buy coffee/i));
 
         await waitFor(() => expect(requestPurchase).toHaveBeenCalledTimes(1));
         expect(Alert.alert).not.toHaveBeenCalled();
@@ -155,7 +195,7 @@ describe('SupportPurchaseProvider', () => {
 
     test('shows one error alert when a purchase fails and the request rejects', async () => {
         requestPurchase.mockImplementationOnce(async () => {
-            purchaseListeners?.onPurchaseError?.({ code: 'store-error' } as IapPurchaseError);
+            purchaseListeners?.onPurchaseError?.({ code: 'store-error' } as unknown as IapPurchaseError);
             throw new Error('store-error');
         });
         const { getByText } = render(
@@ -164,7 +204,7 @@ describe('SupportPurchaseProvider', () => {
             </SupportPurchaseProvider>
         );
 
-        fireEvent.press(getByText('Buy coffee'));
+        fireEvent.press(getByText(/buy coffee/i));
 
         await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
         expect(Alert.alert).toHaveBeenCalledWith('Error', 'The purchase could not be completed. Please try again.');
