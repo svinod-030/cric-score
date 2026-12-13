@@ -98,7 +98,7 @@ export default function MatchResultScreen({ navigation, route }: any) {
 
     const handleSupportNow = () => {
         setIsSupportPromptVisible(false);
-        navigation.popTo('HomeTabs', { screen: t('common.settings') });
+        navigation.popTo('HomeTabs', { screen: t('common.settings'), params: { openSupportModal: true } });
     };
 
     const handleNeverShowSupportPrompt = async () => {

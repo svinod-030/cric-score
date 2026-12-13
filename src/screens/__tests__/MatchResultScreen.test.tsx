@@ -222,6 +222,6 @@ describe('MatchResultScreen with series', () => {
         await waitFor(() => expect(getByText('Support now')).toBeTruthy());
         fireEvent.press(getByText('Support now'));
 
-        expect(navigation.popTo).toHaveBeenCalledWith('HomeTabs', { screen: 'Settings' });
+        expect(navigation.popTo).toHaveBeenCalledWith('HomeTabs', { screen: 'Settings', params: { openSupportModal: true } });
     });
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, Platform, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -37,12 +37,13 @@ const SettingItem = ({ icon, title, subtitle, onPress, color = '#3B82F6', disabl
     </TouchableOpacity>
 );
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ route }: any) {
     const { t, i18n } = useTranslation();
     const navigation = useNavigation<any>();
     const { isAuthenticated } = useAuthStore();
     const [isBackingUp, setIsBackingUp] = useState(false);
     const [isLoadingSupportProducts, setIsLoadingSupportProducts] = useState(false);
+    const [isSupportModalVisible, setIsSupportModalVisible] = useState(false);
     const { connected, products, fetchProducts, purchaseSupportProduct } = useSupportPurchases();
 
     useEffect(() => {
@@ -69,6 +70,13 @@ export default function SettingsScreen() {
             isActive = false;
         };
     }, [connected, fetchProducts]);
+
+    useEffect(() => {
+        if (route?.params?.openSupportModal) {
+            setIsSupportModalVisible(true);
+            navigation.setParams({ openSupportModal: undefined });
+        }
+    }, [route?.params?.openSupportModal, navigation]);
 
     const handleBackup = async () => {
         if (!isAuthenticated) {
@@ -143,36 +151,17 @@ export default function SettingsScreen() {
                         onPress={() => handlePress("Backup")}
                         color="#10B981"
                     />
+
+                    {Platform.OS === 'android' && (
+                        <SettingItem
+                            icon="heart"
+                            title={t('common.supportDeveloper')}
+                            subtitle={t('common.supportDeveloperDescription')}
+                            onPress={() => setIsSupportModalVisible(true)}
+                            color="#10B981"
+                        />
+                    )}
                 </View>
-
-                {Platform.OS === 'android' && (
-                    <View className="mb-6">
-                        <Text className="text-gray-500 font-bold mb-1 uppercase text-xs tracking-wider">
-                            {t('common.supportDeveloper')}
-                        </Text>
-                        <Text className="text-gray-400 text-sm mb-3">
-                            {t('common.supportDeveloperDescription')}
-                        </Text>
-                        {SUPPORT_OPTIONS.map(({ productId, titleKey, icon }) => {
-                            const product = products.find((item) => item.id === productId);
-                            const subtitle = isLoadingSupportProducts
-                                ? t('common.supportLoading')
-                                : product?.displayPrice ?? t('common.supportUnavailable');
-
-                            return (
-                                <SettingItem
-                                    key={productId}
-                                    icon={icon}
-                                    title={t(titleKey)}
-                                    subtitle={subtitle}
-                                    onPress={() => purchaseSupportProduct(productId)}
-                                    color="#10B981"
-                                    disabled={!connected || !product}
-                                />
-                            );
-                        })}
-                    </View>
-                )}
 
                 <View className="mb-6">
                     <Text className="text-gray-500 font-bold mb-3 uppercase text-xs tracking-wider">{t('common.about')}</Text>
@@ -203,6 +192,51 @@ export default function SettingsScreen() {
                     <Text className="text-gray-600 text-sm">{t('common.version')} {APP_CONFIG.APP_VERSION}</Text>
                 </View>
             </ScrollView>
+
+            <Modal
+                visible={isSupportModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setIsSupportModalVisible(false)}
+            >
+                <View className="flex-1 bg-black/70 justify-center items-center p-6">
+                    <View className="w-full max-w-md bg-gray-800 rounded-2xl border border-gray-700 overflow-hidden">
+                        <View className="p-6 pb-4 flex-row justify-between items-start">
+                            <View className="flex-1 pr-4">
+                                <Text className="text-white text-xl font-bold">{t('common.supportDeveloper')}</Text>
+                                <Text className="text-gray-400 text-sm mt-1">{t('common.supportDeveloperDescription')}</Text>
+                            </View>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                testID="close-support-modal"
+                                onPress={() => setIsSupportModalVisible(false)}
+                            >
+                                <Ionicons name="close" size={24} color="#9CA3AF" />
+                            </TouchableOpacity>
+                        </View>
+                        <View className="px-6 pb-6">
+                            {SUPPORT_OPTIONS.map(({ productId, titleKey, icon }) => {
+                                const product = products.find((item) => item.id === productId);
+                                const subtitle = isLoadingSupportProducts
+                                    ? t('common.supportLoading')
+                                    : product?.displayPrice ?? t('common.supportUnavailable');
+
+                                return (
+                                    <SettingItem
+                                        key={productId}
+                                        icon={icon}
+                                        title={t(titleKey)}
+                                        subtitle={subtitle}
+                                        onPress={() => purchaseSupportProduct(productId)}
+                                        color="#10B981"
+                                        disabled={!connected || !product}
+                                    />
+                                );
+                            })}
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }

@@ -16,6 +16,7 @@ jest.mock('../../features/support/SupportPurchaseProvider', () => ({
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({
         navigate: jest.fn(),
+        setParams: jest.fn(),
     }),
 }));
 
@@ -70,14 +71,30 @@ describe('SettingsScreen', () => {
     });
 
     describe('Support developer functionality', () => {
-        test('shows the three Google Play support options on Android', () => {
+        test('shows a single Support the Developer option on Android that opens a popup with the three choices', () => {
             Platform.OS = 'android';
-            const { getByText } = render(<SettingsScreen />);
+            const { getByText, queryByText } = render(<SettingsScreen />);
 
             expect(getByText('Support the Developer')).toBeTruthy();
+            expect(queryByText('Buy me a coffee')).toBeNull();
+
+            fireEvent.press(getByText('Support the Developer'));
+
             expect(getByText('Buy me a coffee')).toBeTruthy();
             expect(getByText('Buy me breakfast')).toBeTruthy();
             expect(getByText('Buy me lunch')).toBeTruthy();
+        });
+
+        test('closes the popup when the close button is pressed', () => {
+            Platform.OS = 'android';
+            const { getByText, queryByText, getByTestId } = render(<SettingsScreen />);
+
+            fireEvent.press(getByText('Support the Developer'));
+            expect(getByText('Buy me a coffee')).toBeTruthy();
+
+            fireEvent.press(getByTestId('close-support-modal'));
+
+            expect(queryByText('Buy me a coffee')).toBeNull();
         });
 
         test('loads products and starts the selected consumable purchase', async () => {
@@ -99,11 +116,21 @@ describe('SettingsScreen', () => {
                     type: 'in-app',
                 });
             });
+            fireEvent.press(getByText('Support the Developer'));
             fireEvent.press(getByText('Buy me a coffee'));
 
             await waitFor(() => {
                 expect(requestPurchase).toHaveBeenCalledWith('support_coffee');
             });
+        });
+
+        test('auto-opens the popup when navigated here with openSupportModal', () => {
+            Platform.OS = 'android';
+            const { getByText } = render(
+                <SettingsScreen route={{ params: { openSupportModal: true } }} />
+            );
+
+            expect(getByText('Buy me a coffee')).toBeTruthy();
         });
 
         test('does not show Google Play support options on iOS', () => {
