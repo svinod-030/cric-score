@@ -85,10 +85,7 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
             }
 
             if (purchase.purchaseState === 'purchased' && SUPPORT_PRODUCT_IDS.includes(purchase.productId)) {
-                await finishSupportPurchase(
-                    purchase,
-                    requestedProductIds.current.has(purchase.productId)
-                );
+                await finishSupportPurchase(purchase, true);
             }
         },
         onPurchaseError: (error) => {
