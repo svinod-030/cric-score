@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent, act, within, waitFor } from '@testing-library/react-native';
-import { Alert, Platform } from 'react-native';
+import { Alert, Modal, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MatchResultScreen from '../MatchResultScreen';
 import { useMatchStore } from '../../store/useMatchStore';
@@ -183,6 +183,27 @@ describe('MatchResultScreen with series', () => {
             'supportDeveloperPromptNever',
             expect.anything()
         );
+    });
+
+    test('dismissing via the Android back button also snoozes the prompt for 7 days', async () => {
+        Platform.OS = 'android';
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+        const { getByText, UNSAFE_getByType } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => expect(getByText('Support now')).toBeTruthy());
+        await act(async () => {
+            UNSAFE_getByType(Modal).props.onRequestClose();
+        });
+
+        await waitFor(() => {
+            expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+                'supportDeveloperPromptSnoozedUntil',
+                expect.any(String)
+            );
+        });
     });
 
     test('does not prompt again while snoozed after Not now', async () => {

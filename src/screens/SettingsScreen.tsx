@@ -136,6 +136,16 @@ export default function SettingsScreen({ route }: any) {
                 <View className="mb-6">
                     <Text className="text-gray-500 font-bold mb-3 uppercase text-xs tracking-wider">{t('common.general')}</Text>
 
+                    {Platform.OS === 'android' && (
+                        <SettingItem
+                            icon="heart"
+                            title={t('common.supportDeveloper')}
+                            subtitle={t('common.supportDeveloperDescription')}
+                            onPress={() => setIsSupportModalVisible(true)}
+                            color="#10B981"
+                        />
+                    )}
+
                     <SettingItem
                         icon="star"
                         title={t('common.rateApp')}
@@ -151,16 +161,6 @@ export default function SettingsScreen({ route }: any) {
                         onPress={() => handlePress("Backup")}
                         color="#10B981"
                     />
-
-                    {Platform.OS === 'android' && (
-                        <SettingItem
-                            icon="heart"
-                            title={t('common.supportDeveloper')}
-                            subtitle={t('common.supportDeveloperDescription')}
-                            onPress={() => setIsSupportModalVisible(true)}
-                            color="#10B981"
-                        />
-                    )}
                 </View>
 
                 <View className="mb-6">

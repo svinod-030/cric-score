@@ -376,7 +376,7 @@ export default function MatchResultScreen({ navigation, route }: any) {
                     visible={isSupportPromptVisible}
                     transparent
                     animationType="fade"
-                    onRequestClose={() => setIsSupportPromptVisible(false)}
+                    onRequestClose={handleNotNowSupportPrompt}
                 >
                     <View className="flex-1 bg-black/70 justify-center items-center p-6">
                         <View className="w-full max-w-md bg-gray-800 rounded-2xl p-6 border border-gray-700">
