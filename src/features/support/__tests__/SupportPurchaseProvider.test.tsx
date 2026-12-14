@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, AppState, Button, Platform } from 'react-native';
+import { AppState, Button, Platform } from 'react-native';
 import type { AppStateStatus, NativeEventSubscription } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { useIAP } from 'expo-iap';
@@ -39,7 +39,6 @@ describe('SupportPurchaseProvider', () => {
     beforeEach(() => {
         jest.restoreAllMocks();
         jest.clearAllMocks();
-        jest.spyOn(Alert, 'alert');
         Platform.OS = 'android';
         purchaseListeners = undefined;
         appStateListener = undefined;
@@ -92,7 +91,7 @@ describe('SupportPurchaseProvider', () => {
             };
         });
 
-        render(
+        const { queryByText } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -101,7 +100,7 @@ describe('SupportPurchaseProvider', () => {
         await waitFor(() => {
             expect(finishTransaction).toHaveBeenCalledWith({ purchase, isConsumable: true });
         });
-        expect(Alert.alert).not.toHaveBeenCalled();
+        expect(queryByText('Thank you!')).toBeNull();
     });
 
     test('thanks the user if recovery finishes a purchase before its success callback', async () => {
@@ -120,7 +119,7 @@ describe('SupportPurchaseProvider', () => {
             };
         });
 
-        const { getByText, rerender } = render(
+        const { getByText, getAllByText, rerender } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -135,18 +134,19 @@ describe('SupportPurchaseProvider', () => {
 
         await waitFor(() => {
             expect(finishTransaction).toHaveBeenCalledWith({ purchase, isConsumable: true });
-            expect(Alert.alert).toHaveBeenCalledWith('Thank you!', 'Your support means a lot.');
+            expect(getByText('Thank you!')).toBeTruthy();
+            expect(getByText('Your support means a lot.')).toBeTruthy();
         });
         await act(async () => {
             await purchaseListeners?.onPurchaseSuccess?.(purchase);
         });
 
-        expect(Alert.alert).toHaveBeenCalledTimes(1);
+        expect(getAllByText('Thank you!')).toHaveLength(1);
     });
 
     test('finishes a successful purchase and thanks the user once', async () => {
         const purchase = makePurchase('purchased');
-        render(
+        const { getByText } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -157,12 +157,30 @@ describe('SupportPurchaseProvider', () => {
         });
 
         expect(finishTransaction).toHaveBeenCalledWith({ purchase, isConsumable: true });
-        expect(Alert.alert).toHaveBeenCalledTimes(1);
-        expect(Alert.alert).toHaveBeenCalledWith('Thank you!', 'Your support means a lot.');
+        expect(getByText('Thank you!')).toBeTruthy();
+        expect(getByText('Your support means a lot.')).toBeTruthy();
+    });
+
+    test('dismisses the feedback popup when OK is pressed', async () => {
+        const purchase = makePurchase('purchased');
+        const { getByText, getByTestId, queryByText } = render(
+            <SupportPurchaseProvider>
+                <PurchaseButton />
+            </SupportPurchaseProvider>
+        );
+
+        await act(async () => {
+            await purchaseListeners?.onPurchaseSuccess?.(purchase);
+        });
+
+        expect(getByText('Thank you!')).toBeTruthy();
+        fireEvent.press(getByTestId('support-feedback-ok'));
+
+        expect(queryByText('Thank you!')).toBeNull();
     });
 
     test('does not finish a pending purchase', async () => {
-        render(
+        const { getByText } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -173,15 +191,16 @@ describe('SupportPurchaseProvider', () => {
         });
 
         expect(finishTransaction).not.toHaveBeenCalled();
-        expect(Alert.alert).toHaveBeenCalledWith('Payment pending', 'Google Play is still processing your payment.');
+        expect(getByText('Payment pending')).toBeTruthy();
+        expect(getByText('Google Play is still processing your payment.')).toBeTruthy();
     });
 
-    test('does not show an error alert when the purchase is cancelled', async () => {
+    test('does not show an error popup when the purchase is cancelled', async () => {
         requestPurchase.mockImplementationOnce(async () => {
             purchaseListeners?.onPurchaseError?.({ code: 'user-cancelled' } as unknown as IapPurchaseError);
             throw new Error('purchase-cancelled');
         });
-        const { getByText } = render(
+        const { getByText, queryByText } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -190,10 +209,10 @@ describe('SupportPurchaseProvider', () => {
         fireEvent.press(getByText(/buy coffee/i));
 
         await waitFor(() => expect(requestPurchase).toHaveBeenCalledTimes(1));
-        expect(Alert.alert).not.toHaveBeenCalled();
+        expect(queryByText('Error')).toBeNull();
     });
 
-    test('shows one error alert when a purchase fails and the request rejects', async () => {
+    test('shows one error popup when a purchase fails and the request rejects', async () => {
         requestPurchase.mockImplementationOnce(async () => {
             purchaseListeners?.onPurchaseError?.({ code: 'store-error' } as unknown as IapPurchaseError);
             throw new Error('store-error');
@@ -206,13 +225,13 @@ describe('SupportPurchaseProvider', () => {
 
         fireEvent.press(getByText(/buy coffee/i));
 
-        await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
-        expect(Alert.alert).toHaveBeenCalledWith('Error', 'The purchase could not be completed. Please try again.');
+        await waitFor(() => expect(getByText('Error')).toBeTruthy());
+        expect(getByText('The purchase could not be completed. Please try again.')).toBeTruthy();
     });
 
-    test('shows one error alert when completing a successful purchase fails', async () => {
+    test('shows one error popup when completing a successful purchase fails', async () => {
         finishTransaction.mockRejectedValueOnce(new Error('finish-failed'));
-        render(
+        const { getByText } = render(
             <SupportPurchaseProvider>
                 <PurchaseButton />
             </SupportPurchaseProvider>
@@ -222,7 +241,7 @@ describe('SupportPurchaseProvider', () => {
             await purchaseListeners?.onPurchaseSuccess?.(makePurchase('purchased'));
         });
 
-        expect(Alert.alert).toHaveBeenCalledTimes(1);
-        expect(Alert.alert).toHaveBeenCalledWith('Error', 'The purchase could not be completed. Please try again.');
+        expect(getByText('Error')).toBeTruthy();
+        expect(getByText('The purchase could not be completed. Please try again.')).toBeTruthy();
     });
 });

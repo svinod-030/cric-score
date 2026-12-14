@@ -5,11 +5,22 @@ import React, {
     useEffect,
     useMemo,
     useRef,
+    useState,
 } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Modal, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { ErrorCode, useIAP } from 'expo-iap';
 import { useTranslation } from 'react-i18next';
 import { SUPPORT_OPTIONS } from './supportProducts';
+
+type SupportFeedbackVariant = 'success' | 'pending' | 'error';
+type SupportFeedback = { variant: SupportFeedbackVariant; title: string; message: string };
+
+const FEEDBACK_STYLES: Record<SupportFeedbackVariant, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
+    success: { icon: 'heart', color: '#10B981' },
+    pending: { icon: 'time', color: '#F59E0B' },
+    error: { icon: 'alert-circle', color: '#EF4444' },
+};
 
 type IAPState = ReturnType<typeof useIAP>;
 type SupportPurchase = NonNullable<IAPState['availablePurchases']>[number];
@@ -30,13 +41,18 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
     const finishingPurchaseTokens = useRef(new Set<string>());
     const finishedPurchaseTokens = useRef(new Set<string>());
     const requestedProductIds = useRef(new Set<string>());
+    const [feedback, setFeedback] = useState<SupportFeedback | null>(null);
+
+    const showFeedback = useCallback((variant: SupportFeedbackVariant, title: string, message: string) => {
+        setFeedback({ variant, title, message });
+    }, []);
 
     const finishSupportPurchase = useCallback(async (purchase: SupportPurchase, notifyUser: boolean) => {
         const purchaseToken = purchase.purchaseToken;
         if (!purchaseToken) {
             console.error('Unable to complete support purchase without a Google Play purchase token');
             if (notifyUser) {
-                Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
+                showFeedback('error', t('common.error'), t('common.supportPurchaseFailed'));
             }
             return;
         }
@@ -57,17 +73,17 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
             finishedPurchaseTokens.current.add(purchaseToken);
             requestedProductIds.current.delete(purchase.productId);
             if (notifyUser) {
-                Alert.alert(t('common.supportThankYouTitle'), t('common.supportThankYou'));
+                showFeedback('success', t('common.supportThankYouTitle'), t('common.supportThankYou'));
             }
         } catch (error) {
             console.error('Failed to finish Google Play support purchase', error);
             if (notifyUser) {
-                Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
+                showFeedback('error', t('common.error'), t('common.supportPurchaseFailed'));
             }
         } finally {
             finishingPurchaseTokens.current.delete(purchaseToken);
         }
-    }, [t]);
+    }, [t, showFeedback]);
 
     const {
         connected,
@@ -80,7 +96,7 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
     } = useIAP({
         onPurchaseSuccess: async (purchase) => {
             if (purchase.purchaseState === 'pending') {
-                Alert.alert(t('common.supportPurchasePendingTitle'), t('common.supportPurchasePending'));
+                showFeedback('pending', t('common.supportPurchasePendingTitle'), t('common.supportPurchasePending'));
                 return;
             }
 
@@ -95,7 +111,7 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
             }
 
             console.error('Google Play support purchase failed', error);
-            Alert.alert(t('common.error'), t('common.supportPurchaseFailed'));
+            showFeedback('error', t('common.error'), t('common.supportPurchaseFailed'));
         },
     });
 
@@ -163,6 +179,42 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
     return (
         <SupportPurchaseContext.Provider value={value}>
             {children}
+            <Modal
+                visible={!!feedback}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setFeedback(null)}
+            >
+                <View className="flex-1 bg-black/70 justify-center items-center p-6">
+                    <View className="w-full max-w-md bg-gray-800 rounded-2xl border border-gray-700 p-6 items-center">
+                        {feedback && (
+                            <>
+                                <View
+                                    className="w-14 h-14 rounded-full items-center justify-center mb-4"
+                                    style={{ backgroundColor: `${FEEDBACK_STYLES[feedback.variant].color}20` }}
+                                >
+                                    <Ionicons
+                                        name={FEEDBACK_STYLES[feedback.variant].icon}
+                                        size={28}
+                                        color={FEEDBACK_STYLES[feedback.variant].color}
+                                    />
+                                </View>
+                                <Text className="text-white text-xl font-bold text-center">{feedback.title}</Text>
+                                <Text className="text-gray-400 text-sm text-center mt-2 mb-6">{feedback.message}</Text>
+                                <TouchableOpacity
+                                    testID="support-feedback-ok"
+                                    accessibilityRole="button"
+                                    onPress={() => setFeedback(null)}
+                                    className="w-full rounded-xl py-3 items-center"
+                                    style={{ backgroundColor: FEEDBACK_STYLES[feedback.variant].color }}
+                                >
+                                    <Text className="text-white font-semibold text-base">{t('common.ok')}</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
+                    </View>
+                </View>
+            </Modal>
         </SupportPurchaseContext.Provider>
     );
 }
