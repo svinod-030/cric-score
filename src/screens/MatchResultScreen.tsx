@@ -23,6 +23,8 @@ import { SeriesResultCard } from '../features/series/components/SeriesResultCard
 // The result text sits on the picture, so give it a soft shadow instead of a dark band behind it
 const RESULT_SHADOW = { textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 };
 const SUPPORT_PROMPT_NEVER_KEY = 'supportDeveloperPromptNever';
+const SUPPORT_PROMPT_SNOOZED_UNTIL_KEY = 'supportDeveloperPromptSnoozedUntil';
+const SUPPORT_PROMPT_SNOOZE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default function MatchResultScreen({ navigation, route }: any) {
     const { t } = useTranslation();
@@ -58,9 +60,13 @@ export default function MatchResultScreen({ navigation, route }: any) {
 
         supportPromptCheckedFor.current = completedAt;
         let isActive = true;
-        AsyncStorage.getItem(SUPPORT_PROMPT_NEVER_KEY)
-            .then((neverShowAgain) => {
-                if (isActive && neverShowAgain !== 'true') {
+        Promise.all([
+            AsyncStorage.getItem(SUPPORT_PROMPT_NEVER_KEY),
+            AsyncStorage.getItem(SUPPORT_PROMPT_SNOOZED_UNTIL_KEY),
+        ])
+            .then(([neverShowAgain, snoozedUntil]) => {
+                const isSnoozed = !!snoozedUntil && Date.now() < Number(snoozedUntil);
+                if (isActive && neverShowAgain !== 'true' && !isSnoozed) {
                     setIsSupportPromptVisible(true);
                 }
             })
@@ -99,6 +105,19 @@ export default function MatchResultScreen({ navigation, route }: any) {
     const handleSupportNow = () => {
         setIsSupportPromptVisible(false);
         navigation.popTo('HomeTabs', { screen: t('common.settings'), params: { openSupportModal: true } });
+    };
+
+    const handleNotNowSupportPrompt = async () => {
+        try {
+            await AsyncStorage.setItem(
+                SUPPORT_PROMPT_SNOOZED_UNTIL_KEY,
+                String(Date.now() + SUPPORT_PROMPT_SNOOZE_DURATION_MS)
+            );
+            setIsSupportPromptVisible(false);
+        } catch (error) {
+            console.error('Failed to save developer support prompt snooze', error);
+            Alert.alert(t('common.error'), t('common.supportPreferenceSaveFailed'));
+        }
     };
 
     const handleNeverShowSupportPrompt = async () => {
@@ -380,7 +399,7 @@ export default function MatchResultScreen({ navigation, route }: any) {
                             <TouchableOpacity
                                 accessibilityRole="button"
                                 className="bg-gray-700 p-4 rounded-xl items-center mb-3"
-                                onPress={() => setIsSupportPromptVisible(false)}
+                                onPress={handleNotNowSupportPrompt}
                             >
                                 <Text className="text-white font-semibold">{t('common.notNow')}</Text>
                             </TouchableOpacity>

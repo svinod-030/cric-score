@@ -153,7 +153,7 @@ describe('MatchResultScreen with series', () => {
         expect(getByText('Never')).toBeTruthy();
     });
 
-    test('Not now dismisses the prompt without saving a permanent choice', async () => {
+    test('Not now snoozes the prompt for 7 days without saving a permanent choice', async () => {
         Platform.OS = 'android';
         const match = completedMatch();
         act(() => useMatchStore.setState({ history: [match], state: match }));
@@ -162,13 +162,60 @@ describe('MatchResultScreen with series', () => {
         );
 
         await waitFor(() => expect(getByText('Not now')).toBeTruthy());
+        const beforePress = Date.now();
         fireEvent.press(getByText('Not now'));
+
+        await waitFor(() => {
+            expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+                'supportDeveloperPromptSnoozedUntil',
+                expect.any(String)
+            );
+        });
+        const [, snoozedUntil] = (AsyncStorage.setItem as jest.Mock).mock.calls.find(
+            ([key]) => key === 'supportDeveloperPromptSnoozedUntil'
+        );
+        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+        expect(Number(snoozedUntil)).toBeGreaterThanOrEqual(beforePress + sevenDaysMs - 1000);
+        expect(Number(snoozedUntil)).toBeLessThanOrEqual(Date.now() + sevenDaysMs + 1000);
 
         expect(queryByText('Support now')).toBeNull();
         expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(
             'supportDeveloperPromptNever',
             expect.anything()
         );
+    });
+
+    test('does not prompt again while snoozed after Not now', async () => {
+        Platform.OS = 'android';
+        (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+            Promise.resolve(key === 'supportDeveloperPromptSnoozedUntil' ? String(Date.now() + 100000) : null)
+        );
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+
+        const { queryByText } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => {
+            expect(AsyncStorage.getItem).toHaveBeenCalledWith('supportDeveloperPromptSnoozedUntil');
+        });
+        expect(queryByText('Support now')).toBeNull();
+    });
+
+    test('prompts again once the 7-day snooze has elapsed', async () => {
+        Platform.OS = 'android';
+        (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+            Promise.resolve(key === 'supportDeveloperPromptSnoozedUntil' ? String(Date.now() - 1000) : null)
+        );
+        const match = completedMatch();
+        act(() => useMatchStore.setState({ history: [match], state: match }));
+
+        const { getByText } = render(
+            <MatchResultScreen navigation={navigation} route={{ params: {} }} />
+        );
+
+        await waitFor(() => expect(getByText('Support now')).toBeTruthy());
     });
 
     test('does not prompt again when the developer support preference is set to never', async () => {
