@@ -5,10 +5,12 @@ import './src/i18n';
 import UpdateModal from './src/components/UpdateModal';
 import { checkVersion, VersionCheckResult } from './src/utils/versionCheckService';
 import { SupportPurchaseProvider } from './src/features/support/SupportPurchaseProvider';
+import { LaunchAnimation } from './src/components/LaunchAnimation';
 
 export default function App() {
   const [updateInfo, setUpdateInfo] = useState<VersionCheckResult | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
 
   useEffect(() => {
     const performVersionCheck = async () => {
@@ -32,6 +34,7 @@ export default function App() {
           latestVersion={updateInfo?.latestVersion || ''}
           storeUrl={updateInfo?.storeUrl || ''}
         />
+        {showIntro && <LaunchAnimation onFinish={() => setShowIntro(false)} />}
       </>
     </SupportPurchaseProvider>
   );
