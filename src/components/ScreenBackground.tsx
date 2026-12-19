@@ -32,7 +32,7 @@ const lerpColor = (from: [number, number, number], to: [number, number, number],
 // transparency).
 export const ScreenBackground = ({
     topColor = '#111827', // matches AppNavigator's headerStyle.backgroundColor
-    middleColor = '#1e3a8a',
+    middleColor = '#1560BD', // Team India cricket jersey blue (no official hex is published; this is the commonly used approximation)
     bottomColor = '#1F2937', // matches AppNavigator's tabBarStyle.backgroundColor
 }: ScreenBackgroundProps) => {
     const top = hexToRgb(topColor);
