@@ -36,8 +36,8 @@ interface MatchStore {
 }
 
 const INITIAL_CONFIG: MatchConfig = {
-    teamA: "Team A",
-    teamB: "Team B",
+    teamA: "TEAM A",
+    teamB: "TEAM B",
     overs: 5,
     playersPerTeam: 11,
     runsForWide: 1,
@@ -97,7 +97,7 @@ export const useMatchStore = create<MatchStore>()(
                     }));
                 } else {
                     // Start generating default names if team is new/unsaved
-                    const displayTeamName = teamName || (teamKey === 'teamA' ? config.teamA || "Team A" : config.teamB || "Team B");
+                    const displayTeamName = teamName || (teamKey === 'teamA' ? config.teamA || "TEAM A" : config.teamB || "TEAM B");
                     const defaultNames = Array.from({ length: config.playersPerTeam }, (_, i) => getDefaultPlayerName(displayTeamName, i + 1));
 
                     set((store) => ({

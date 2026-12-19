@@ -13,7 +13,7 @@ describe('useMatchStore', () => {
     test('initial state is correct', () => {
         const state = useMatchStore.getState();
         expect(state.state.isPlaying).toBe(false);
-        expect(state.config.teamA).toBe('Team A');
+        expect(state.config.teamA).toBe('TEAM A');
     });
 
     test('starts a match correctly', () => {

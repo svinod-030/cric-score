@@ -15,6 +15,7 @@ import {
     Modal
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenBackground } from '../components/ScreenBackground';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useMatchSync } from '../hooks/useMatchSync';
 import { useTranslation } from 'react-i18next';
@@ -70,6 +71,7 @@ export default function JoinLiveMatchScreen({ navigation }: any) {
 
     return (
         <SafeAreaView className="flex-1 bg-gray-900" edges={['bottom', 'left', 'right']}>
+            <ScreenBackground />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 className="flex-1"

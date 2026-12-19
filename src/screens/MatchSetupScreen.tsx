@@ -8,6 +8,9 @@ import { MatchConfig } from '../types/match';
 import { LiveMatchCard } from '../components/LiveMatchCard';
 import { CoinFlipModal } from '../components/CoinFlipModal';
 import { ExtrasRulesEditor } from '../components/ExtrasRulesEditor';
+import { CollapsibleCard } from '../components/CollapsibleCard';
+import { TriStateToggle } from '../components/TriStateToggle';
+import { ScreenBackground } from '../components/ScreenBackground';
 import { useTranslation } from 'react-i18next';
 import { useSeriesStore, getActiveSeries } from '../features/series/useSeriesStore';
 import { computeTally } from '../features/series/seriesUtils';
@@ -79,9 +82,17 @@ export default function MatchSetupScreen({ navigation }: any) {
         setConfig({ [key]: value });
     };
 
+    // Typed team names are already uppercased on input; keep the generic default
+    // names (and anywhere they're echoed, e.g. the toss options) in the same case.
+    const defaultTeamAName = t('common.teamA').toUpperCase();
+    const defaultTeamBName = t('common.teamB').toUpperCase();
+    const teamAName = config.teamA || defaultTeamAName;
+    const teamBName = config.teamB || defaultTeamBName;
+
     return (
 
-        <SafeAreaView className="flex-1 bg-gray-900" edges={['bottom', 'left', 'right']}>
+        <SafeAreaView className="flex-1 bg-gray-900" edges={['left', 'right']}>
+            <ScreenBackground />
             <KeyboardAwareScrollView
                 enableOnAndroid={true}
                 extraScrollHeight={100}
@@ -89,34 +100,21 @@ export default function MatchSetupScreen({ navigation }: any) {
                 style={{ flex: 1 }}
                 className="p-6"
             >
-                <Text className="text-3xl font-bold text-white mb-8">{t('common.newMatch')}</Text>
-
                 <LiveMatchCard
                     onClear={resetMatch}
-                    containerStyle="mb-8"
+                    containerStyle="mb-4"
                 />
 
                 <CoinFlipModal
                     isVisible={isCoinFlipVisible}
                     onClose={() => setIsCoinFlipVisible(false)}
                     onResult={(winner) => updateConfig('tossWinner', winner)}
-                    teamAName={config.teamA || t('common.teamA')}
-                    teamBName={config.teamB || t('common.teamB')}
+                    teamAName={teamAName}
+                    teamBName={teamBName}
                 />
 
-                <MatchTypeToggle isSeries={isSeries} onChange={setIsSeries} />
-
-                {activeSeries && isSeries && (
-                    <SeriesBanner
-                        series={activeSeries}
-                        tally={computeTally(history, activeSeries)}
-                        onEnd={handleEndSeries}
-                        onView={() => navigation.navigate('SeriesSummary', { seriesId: activeSeries.id })}
-                    />
-                )}
-
                 {/* Teams Section */}
-                <View className="mb-6">
+                <View className="mb-4">
                     <Text className="text-lg font-semibold text-gray-300 mb-2">{t('common.teams')}</Text>
                     <View className="flex-row gap-4">
                         <View className="flex-1">
@@ -129,7 +127,7 @@ export default function MatchSetupScreen({ navigation }: any) {
                                     updateConfig('teamA', teamName);
                                     loadTeamRoster('teamA', teamName);
                                 }}
-                                placeholder={t('common.teamA')}
+                                placeholder={defaultTeamAName}
                                 placeholderTextColor="#666"
                             />
                             {!config.teamA && <Text className="text-red-500 mt-2">{t('common.pleaseProvideName')}</Text>}
@@ -144,7 +142,7 @@ export default function MatchSetupScreen({ navigation }: any) {
                                     updateConfig('teamB', teamName);
                                     loadTeamRoster('teamB', teamName);
                                 }}
-                                placeholder={t('common.teamB')}
+                                placeholder={defaultTeamBName}
                                 placeholderTextColor="#666"
                             />
                             {!config.teamB && <Text className="text-red-500 mt-2">{t('common.pleaseProvideName')}</Text>}
@@ -152,8 +150,30 @@ export default function MatchSetupScreen({ navigation }: any) {
                     </View>
                 </View>
 
+                <View className="mb-4 bg-gray-800 p-5 rounded-2xl border border-gray-700 flex-row flex-wrap justify-between items-center gap-2">
+                    <View className="flex-row items-center gap-2">
+                        <Text className="text-lg font-semibold text-white">{t('common.matchType')}</Text>
+                        <TouchableOpacity
+                            onPress={() => Alert.alert(t('common.matchType'), t('common.matchTypeDescription'))}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                            <Ionicons name="information-circle-outline" size={20} color="#9ca3af" />
+                        </TouchableOpacity>
+                    </View>
+                    <MatchTypeToggle isSeries={isSeries} onChange={setIsSeries} />
+                </View>
+
+                {activeSeries && isSeries && (
+                    <SeriesBanner
+                        series={activeSeries}
+                        tally={computeTally(history, activeSeries)}
+                        onEnd={handleEndSeries}
+                        onView={() => navigation.navigate('SeriesSummary', { seriesId: activeSeries.id })}
+                    />
+                )}
+
                 {/* Match Settings */}
-                <View className="mb-6 bg-gray-800 p-5 rounded-2xl border border-gray-700">
+                <View className="mb-4 bg-gray-800 p-5 rounded-2xl border border-gray-700">
                     <Text className="text-lg font-semibold text-white mb-4">{t('common.matchSettings')}</Text>
 
                     <View className="flex-row justify-between items-center mb-4">
@@ -214,11 +234,11 @@ export default function MatchSetupScreen({ navigation }: any) {
                 </View>
 
                 {config.isCustomNamesEnabled && (
-                    <View className="mb-8 bg-gray-800 p-5 rounded-2xl border border-gray-700">
+                    <View className="mb-4 bg-gray-800 p-5 rounded-2xl border border-gray-700">
                         <Text className="text-lg font-semibold text-white mb-4">{t('common.playerNames')}</Text>
                         <View className="flex-row gap-6">
                             <View className="flex-1">
-                                <Text className="text-gray-400 text-sm mb-2 font-bold">{config.teamA || t('common.teamA')}</Text>
+                                <Text className="text-gray-400 text-sm mb-2 font-bold">{teamAName}</Text>
                                 {Array.from({ length: config.playersPerTeam }).map((_, i) => (
                                     <TextInput
                                         key={`A${i}`}
@@ -235,7 +255,7 @@ export default function MatchSetupScreen({ navigation }: any) {
                                 ))}
                             </View>
                             <View className="flex-1">
-                                <Text className="text-gray-400 text-sm mb-2 font-bold">{config.teamB || t('common.teamB')}</Text>
+                                <Text className="text-gray-400 text-sm mb-2 font-bold">{teamBName}</Text>
                                 {Array.from({ length: config.playersPerTeam }).map((_, i) => (
                                     <TextInput
                                         key={`B${i}`}
@@ -256,7 +276,7 @@ export default function MatchSetupScreen({ navigation }: any) {
                 )}
 
                 {/* Toss Section */}
-                <View className="mb-8 bg-gray-800 p-5 rounded-2xl border border-gray-700">
+                <View className="mb-4 bg-gray-800 p-5 rounded-2xl border border-gray-700">
                     <View className="flex-row justify-between items-center mb-4">
                         <Text className="text-lg font-semibold text-white">{t('common.toss')}</Text>
                         <TouchableOpacity
@@ -268,49 +288,34 @@ export default function MatchSetupScreen({ navigation }: any) {
                         </TouchableOpacity>
                     </View>
 
-                    <View className="mb-4">
-                        <Text className="text-gray-300 mb-2">{t('common.whoWonToss')}</Text>
-                        <View className="flex-row gap-4">
-                            <TouchableOpacity
-                                onPress={() => updateConfig('tossWinner', 'teamA')}
-                                className={`flex-1 p-3 rounded-xl border ${config.tossWinner === 'teamA' ? 'bg-blue-600 border-blue-500' : 'bg-gray-700 border-gray-600'}`}
-                            >
-                                <Text className="text-white text-center font-bold">{config.teamA || t('common.teamA')}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => updateConfig('tossWinner', 'teamB')}
-                                className={`flex-1 p-3 rounded-xl border ${config.tossWinner === 'teamB' ? 'bg-blue-600 border-blue-500' : 'bg-gray-700 border-gray-600'}`}
-                            >
-                                <Text className="text-white text-center font-bold">{config.teamB || t('common.teamB')}</Text>
-                            </TouchableOpacity>
-                        </View>
+                    <View className="mb-4 flex-row flex-wrap justify-between items-center gap-2">
+                        <Text className="text-gray-300">{t('common.whoWonToss')}</Text>
+                        <TriStateToggle
+                            testID="tossWinnerSwitch"
+                            leftLabel={teamAName}
+                            rightLabel={teamBName}
+                            value={config.tossWinner === undefined ? undefined : config.tossWinner === 'teamB'}
+                            onChange={(v) => updateConfig('tossWinner', v ? 'teamB' : 'teamA')}
+                        />
                     </View>
 
-                    {config.tossWinner && (
-                        <View>
-                            <Text className="text-gray-300 mb-2">{config.tossWinner === 'teamA' ? (config.teamA || t('common.teamA')) : (config.teamB || t('common.teamB'))} {t('common.electedTo')}</Text>
-                            <View className="flex-row gap-4">
-                                <TouchableOpacity
-                                    onPress={() => updateConfig('tossDecision', 'bat')}
-                                    className={`flex-1 p-3 rounded-xl border ${config.tossDecision === 'bat' ? 'bg-green-600 border-green-500' : 'bg-gray-700 border-gray-600'}`}
-                                >
-                                    <Text className="text-white text-center font-bold">{t('common.bat')}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    onPress={() => updateConfig('tossDecision', 'bowl')}
-                                    className={`flex-1 p-3 rounded-xl border ${config.tossDecision === 'bowl' ? 'bg-green-600 border-green-500' : 'bg-gray-700 border-gray-600'}`}
-                                >
-                                    <Text className="text-white text-center font-bold">{t('common.bowl')}</Text>
-                                </TouchableOpacity>
-                            </View>
-                        </View>
-                    )}
+                    <View className="flex-row flex-wrap justify-between items-center gap-2">
+                        <Text className="text-gray-300">
+                            {config.tossWinner && `${config.tossWinner === 'teamB' ? teamBName : teamAName} `}
+                            {t('common.electedTo')}
+                        </Text>
+                        <TriStateToggle
+                            testID="tossDecisionSwitch"
+                            leftLabel={t('common.bat').toUpperCase()}
+                            rightLabel={t('common.bowl').toUpperCase()}
+                            value={config.tossDecision === undefined ? undefined : config.tossDecision === 'bowl'}
+                            onChange={(v) => updateConfig('tossDecision', v ? 'bowl' : 'bat')}
+                        />
+                    </View>
                 </View>
 
                 {/* Rules */}
-                <View className="mb-8 bg-gray-800 p-5 rounded-2xl border border-gray-700">
-                    <Text className="text-lg font-semibold text-white mb-4">{t('common.extrasRules')}</Text>
-
+                <CollapsibleCard title={t('common.extrasRules')}>
                     <ExtrasRulesEditor
                         values={{
                             runsForWide: config.runsForWide,
@@ -324,9 +329,9 @@ export default function MatchSetupScreen({ navigation }: any) {
                             });
                         }}
                     />
-                </View>
+                </CollapsibleCard>
                 <TouchableOpacity
-                    className={`p-4 rounded-xl items-center mb-10 shadow-lg ${(!canStartMatch()) ? 'bg-gray-700 shadow-none' : 'bg-blue-600 shadow-blue-900/50'}`}
+                    className={`p-4 rounded-xl items-center mb-6 shadow-lg ${(!canStartMatch()) ? 'bg-gray-700 shadow-none' : 'bg-blue-600 shadow-blue-900/50'}`}
                     onPress={handleStartMatch}
                     disabled={!canStartMatch()}
                 >

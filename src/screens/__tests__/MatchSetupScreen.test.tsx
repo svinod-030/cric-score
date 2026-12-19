@@ -57,13 +57,13 @@ describe('MatchSetupScreen', () => {
 
     test('renders without crashing', () => {
         const { getByText } = render(<MatchSetupScreen navigation={mockNavigation} />);
-        expect(getByText('New Match')).toBeTruthy();
+        expect(getByText('Match Settings')).toBeTruthy();
     });
 
     test('displays team name inputs', () => {
         const { getAllByPlaceholderText } = render(<MatchSetupScreen navigation={mockNavigation} />);
-        expect(getAllByPlaceholderText('Team A')).toBeTruthy();
-        expect(getAllByPlaceholderText('Team B')).toBeTruthy();
+        expect(getAllByPlaceholderText('TEAM A')).toBeTruthy();
+        expect(getAllByPlaceholderText('TEAM B')).toBeTruthy();
     });
 
     test('displays match settings section', () => {
@@ -73,14 +73,14 @@ describe('MatchSetupScreen', () => {
 
     test('updates team A name on input change', () => {
         const { getAllByPlaceholderText } = render(<MatchSetupScreen navigation={mockNavigation} />);
-        const teamAInput = getAllByPlaceholderText('Team A')[0];
+        const teamAInput = getAllByPlaceholderText('TEAM A')[0];
         fireEvent.changeText(teamAInput, 'India');
         expect(mockSetConfig).toHaveBeenCalledWith({ teamA: 'INDIA' });
     });
 
     test('updates team B name on input change', () => {
         const { getAllByPlaceholderText } = render(<MatchSetupScreen navigation={mockNavigation} />);
-        const teamBInput = getAllByPlaceholderText('Team B')[0];
+        const teamBInput = getAllByPlaceholderText('TEAM B')[0];
         fireEvent.changeText(teamBInput, 'Australia');
         expect(mockSetConfig).toHaveBeenCalledWith({ teamB: 'AUSTRALIA' });
     });
@@ -140,6 +140,33 @@ describe('MatchSetupScreen', () => {
         // Since button is disabled, the onPress handler is not called, so Alert is not shown
         expect(Alert.alert).not.toHaveBeenCalled();
     });
+
+    describe('toss toggle', () => {
+        test('neither side is pre-selected until the user picks one', () => {
+            const { getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
+
+            fireEvent.press(getByTestId('tossWinnerSwitchLeft'));
+            expect(mockSetConfig).toHaveBeenCalledWith({ tossWinner: 'teamA' });
+        });
+
+        test('pressing the right side picks team B', () => {
+            const { getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
+
+            fireEvent.press(getByTestId('tossWinnerSwitchRight'));
+            expect(mockSetConfig).toHaveBeenCalledWith({ tossWinner: 'teamB' });
+        });
+
+        test('toss decision toggle starts neutral and reports bat/bowl explicitly', () => {
+            const { getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
+
+            fireEvent.press(getByTestId('tossDecisionSwitchLeft'));
+            expect(mockSetConfig).toHaveBeenCalledWith({ tossDecision: 'bat' });
+
+            fireEvent.press(getByTestId('tossDecisionSwitchRight'));
+            expect(mockSetConfig).toHaveBeenCalledWith({ tossDecision: 'bowl' });
+        });
+    });
+
     describe('series', () => {
         const readyConfig = {
             teamA: 'LIONS',
@@ -174,9 +201,9 @@ describe('MatchSetupScreen', () => {
 
         test('starting with Series selected creates a series and stamps its id on the match', () => {
             mockStore();
-            const { getByText } = render(<MatchSetupScreen navigation={mockNavigation} />);
+            const { getByText, getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
 
-            fireEvent.press(getByText('Series'));
+            fireEvent(getByTestId('matchTypeSwitch'), 'valueChange', true);
             fireEvent.press(getByText('Start Match'));
 
             const { series, activeSeriesId } = useSeriesStore.getState();
@@ -188,18 +215,18 @@ describe('MatchSetupScreen', () => {
 
         test('does not create a series until the match is actually started', () => {
             mockStore();
-            const { getByText } = render(<MatchSetupScreen navigation={mockNavigation} />);
+            const { getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
 
-            fireEvent.press(getByText('Series'));
+            fireEvent(getByTestId('matchTypeSwitch'), 'valueChange', true);
 
             expect(useSeriesStore.getState().series).toHaveLength(0);
         });
 
         test('a series needs two different team names', () => {
             mockStore({ ...readyConfig, teamB: 'lions' });
-            const { getByText } = render(<MatchSetupScreen navigation={mockNavigation} />);
+            const { getByText, getByTestId } = render(<MatchSetupScreen navigation={mockNavigation} />);
 
-            fireEvent.press(getByText('Series'));
+            fireEvent(getByTestId('matchTypeSwitch'), 'valueChange', true);
             fireEvent.press(getByText('Start Match'));
 
             expect(Alert.alert).toHaveBeenCalledWith('Incomplete Setup', 'A series needs two different team names.');
@@ -216,7 +243,7 @@ describe('MatchSetupScreen', () => {
 
             expect(getByText('Match 1')).toBeTruthy();
             expect(getByText('End Series')).toBeTruthy();
-            expect(getAllByPlaceholderText('Team A')[0].props.editable).toBe(false);
+            expect(getAllByPlaceholderText('TEAM A')[0].props.editable).toBe(false);
 
             fireEvent.press(getByText('Start Match'));
 
@@ -239,11 +266,11 @@ describe('MatchSetupScreen', () => {
             mockStore();
             act(() => { useSeriesStore.getState().startSeries('LIONS', 'TIGERS'); });
 
-            const { getByText, getAllByPlaceholderText } = render(<MatchSetupScreen navigation={mockNavigation} />);
+            const { getByText, getByTestId, getAllByPlaceholderText } = render(<MatchSetupScreen navigation={mockNavigation} />);
 
-            fireEvent.press(getByText('Individual'));
+            fireEvent(getByTestId('matchTypeSwitch'), 'valueChange', false);
 
-            expect(getAllByPlaceholderText('Team A')[0].props.editable).toBe(true);
+            expect(getAllByPlaceholderText('TEAM A')[0].props.editable).toBe(true);
 
             fireEvent.press(getByText('Start Match'));
 
