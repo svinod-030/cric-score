@@ -9,6 +9,7 @@ import { backupToDrive } from '../utils/backupService';
 import { useTranslation } from 'react-i18next';
 import { SUPPORT_OPTIONS } from '../features/support/supportProducts';
 import { useSupportPurchases } from '../features/support/SupportPurchaseProvider';
+import { ScreenBackground } from '../components/ScreenBackground';
 
 type SettingItemProps = {
     icon: keyof typeof Ionicons.glyphMap;
@@ -130,6 +131,7 @@ export default function SettingsScreen({ route }: any) {
 
     return (
         <SafeAreaView className="flex-1 bg-gray-900" edges={['left', 'right']}>
+            <ScreenBackground />
             <ScrollView className="p-4">
                 <Text className="text-white text-3xl font-bold mb-6">{t('common.settings')}</Text>
 

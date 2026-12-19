@@ -14,6 +14,7 @@ import { HistoryGroup } from '../features/series/types';
 import { restoreSeriesFromBackup } from '../features/series/seriesBackup';
 import { getMatchTheme } from '../features/teamTheme/teamTheme';
 import { TeamLogo } from '../features/teamTheme/components/TeamLogo';
+import { ScreenBackground } from '../components/ScreenBackground';
 
 export default function MatchesHistoryScreen() {
     const { t } = useTranslation();
@@ -154,7 +155,7 @@ export default function MatchesHistoryScreen() {
 
         return (
             <TouchableOpacity
-                className="bg-gray-800/40 p-3 rounded-xl mb-3 border border-gray-700/50"
+                className="bg-gray-800 p-3 rounded-xl mb-3 border border-gray-700/50"
                 onPress={() => navigation.navigate('MatchResult', { matchData: match })}
             >
                 <View className="flex-row justify-between items-start mb-2">
@@ -234,7 +235,7 @@ export default function MatchesHistoryScreen() {
 
         return (
             <TouchableOpacity
-                className="bg-blue-600/10 p-3 rounded-xl mb-3 border border-blue-500/30"
+                className="bg-blue-900 p-3 rounded-xl mb-3 border border-blue-500/30"
                 onPress={() => navigation.navigate('SeriesSummary', { seriesId })}
             >
                 <View className="flex-row justify-between items-start mb-2">
@@ -291,6 +292,7 @@ export default function MatchesHistoryScreen() {
 
     return (
         <SafeAreaView className="flex-1 bg-gray-900" edges={['left', 'right']}>
+            <ScreenBackground />
             <FlatList
                 data={groups}
                 keyExtractor={(item) => item.key}

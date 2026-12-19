@@ -10,6 +10,7 @@ import { CoinFlipModal } from '../components/CoinFlipModal';
 import { ExtrasRulesEditor } from '../components/ExtrasRulesEditor';
 import { CollapsibleCard } from '../components/CollapsibleCard';
 import { TriStateToggle } from '../components/TriStateToggle';
+import { ScreenBackground } from '../components/ScreenBackground';
 import { useTranslation } from 'react-i18next';
 import { useSeriesStore, getActiveSeries } from '../features/series/useSeriesStore';
 import { computeTally } from '../features/series/seriesUtils';
@@ -91,6 +92,7 @@ export default function MatchSetupScreen({ navigation }: any) {
     return (
 
         <SafeAreaView className="flex-1 bg-gray-900" edges={['left', 'right']}>
+            <ScreenBackground />
             <KeyboardAwareScrollView
                 enableOnAndroid={true}
                 extraScrollHeight={100}
