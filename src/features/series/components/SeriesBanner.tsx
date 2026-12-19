@@ -15,7 +15,7 @@ export const SeriesBanner = ({ series, tally, onEnd, onView }: SeriesBannerProps
     const { t } = useTranslation();
 
     return (
-        <View className="mb-6 bg-blue-600/10 p-4 rounded-2xl border border-blue-500/30">
+        <View className="mb-4 bg-blue-600/10 p-4 rounded-2xl border border-blue-500/30">
             <View className="flex-row justify-between items-center mb-2">
                 <Text className="text-blue-400 text-[10px] font-black uppercase tracking-widest">{t('common.series')}</Text>
                 <Text className="text-gray-400 text-xs font-bold">{t('common.matchNumber', { n: tally.played + 1 })}</Text>

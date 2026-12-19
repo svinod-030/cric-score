@@ -268,6 +268,7 @@
         "settingsUpdated": "सेटिंग्स अपडेट हुईं",
         "matchSettingsUpdatedMsg": "इस मैच के बाकी हिस्से के लिए नियम अपडेट कर दिए गए हैं।",
         "matchType": "मैच का प्रकार",
+        "matchTypeDescription": "अगर आप एक ही दो टीमों के बीच कई मैच खेल रहे हैं, तो सीरीज़ चुनें। आप सीरीज़ को कभी भी समाप्त कर सकते हैं।",
         "individualMatch": "एकल मैच",
         "series": "सीरीज़",
         "matchNumber": "मैच {{n}}",
