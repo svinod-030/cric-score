@@ -10,6 +10,7 @@ import { LiveMatchCard } from '../components/LiveMatchCard';
 import { useTranslation } from 'react-i18next';
 import { useSeriesStore } from '../features/series/useSeriesStore';
 import { computeTally, deriveSeries, groupHistory } from '../features/series/seriesUtils';
+import { logEvent } from '../utils/analytics';
 import { HistoryGroup } from '../features/series/types';
 import { restoreSeriesFromBackup } from '../features/series/seriesBackup';
 import { getMatchTheme } from '../features/teamTheme/teamTheme';
@@ -60,11 +61,14 @@ export default function MatchesHistoryScreen() {
                             if (backupData) {
                                 restoreMatches(backupData);
                                 restoreSeriesFromBackup(backupData);
+                                logEvent('backup_action', { action: 'restore', result: 'success' });
                                 Alert.alert(t('common.success'), t('common.matchesRestored'));
                             } else {
+                                logEvent('backup_action', { action: 'restore', result: 'failure' });
                                 Alert.alert(t('common.notFound'), t('common.noBackupFound'));
                             }
                         } catch (error) {
+                            logEvent('backup_action', { action: 'restore', result: 'failure' });
                             Alert.alert(t('common.error'), t('common.failedRestore'));
                         } finally {
                             setIsRestoring(false);

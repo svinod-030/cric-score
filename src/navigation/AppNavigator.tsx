@@ -1,5 +1,6 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { logScreenView } from '../utils/analytics';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import MatchSetupScreen from '../screens/MatchSetupScreen';
 import ScoreboardScreen from '../screens/ScoreboardScreen';
@@ -124,6 +125,8 @@ function HomeTabs() {
 export default function AppNavigator() {
     const { t } = useTranslation();
     const { language } = useSettingsStore();
+    const navigationRef = useNavigationContainerRef();
+    const currentRouteNameRef = React.useRef<string | undefined>(undefined);
 
     React.useEffect(() => {
         if (language) {
@@ -135,7 +138,23 @@ export default function AppNavigator() {
 
     return (
         <>
-            <NavigationContainer>
+            <NavigationContainer
+                ref={navigationRef}
+                onReady={() => {
+                    currentRouteNameRef.current = navigationRef.getCurrentRoute()?.name;
+                    if (currentRouteNameRef.current) {
+                        logScreenView(currentRouteNameRef.current);
+                    }
+                }}
+                onStateChange={() => {
+                    const previousRouteName = currentRouteNameRef.current;
+                    const currentRouteName = navigationRef.getCurrentRoute()?.name;
+                    if (currentRouteName && currentRouteName !== previousRouteName) {
+                        logScreenView(currentRouteName);
+                    }
+                    currentRouteNameRef.current = currentRouteName;
+                }}
+            >
                 <Stack.Navigator
                     screenOptions={DEFAULT_STACK_OPTIONS}
                 >

@@ -3,5 +3,11 @@
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
 
-    <application android:usesCleartextTraffic="true" tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning" tools:replace="android:usesCleartextTraffic" />
+    <application android:usesCleartextTraffic="true" tools:targetApi="28" tools:ignore="GoogleAppIndexingWarning" tools:replace="android:usesCleartextTraffic">
+        <!-- Firebase auto-collects first_open/session_start/screen_view natively at process
+             start, before JS (and src/utils/analytics.ts's runtime opt-in) ever runs. This
+             manifest default is what actually keeps debug builds silent out of the box; the
+             runtime call just re-applies it (or flips it on for EXPO_PUBLIC_ENABLE_ANALYTICS_DEBUG). -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" tools:replace="android:value" />
+    </application>
 </manifest>

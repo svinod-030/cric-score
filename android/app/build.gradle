@@ -188,3 +188,9 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Must be applied last: reads google-services.json and wires up the Firebase SDKs
+// that @react-native-firebase/app and @react-native-firebase/analytics bring in
+// via autolinking (their own android/build.gradle already declares the Firebase
+// BoM and firebase-analytics, so this app module doesn't repeat those lines).
+apply plugin: "com.google.gms.google-services"

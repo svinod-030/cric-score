@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ErrorCode, useIAP } from 'expo-iap';
 import { useTranslation } from 'react-i18next';
 import { SUPPORT_OPTIONS } from './supportProducts';
+import { logEvent } from '../../utils/analytics';
 
 type SupportFeedbackVariant = 'success' | 'pending' | 'error';
 type SupportFeedback = { variant: SupportFeedbackVariant; title: string; message: string };
@@ -72,11 +73,13 @@ export function SupportPurchaseProvider({ children }: { children: React.ReactNod
             await finishTransaction({ purchase, isConsumable: true });
             finishedPurchaseTokens.current.add(purchaseToken);
             requestedProductIds.current.delete(purchase.productId);
+            logEvent('support_purchase', { product_id: purchase.productId });
             if (notifyUser) {
                 showFeedback('success', t('common.supportThankYouTitle'), t('common.supportThankYou'));
             }
         } catch (error) {
             console.error('Failed to finish Google Play support purchase', error);
+            logEvent('app_error', { feature: 'purchase', error_code: 'finish_transaction_failed' });
             if (notifyUser) {
                 showFeedback('error', t('common.error'), t('common.supportPurchaseFailed'));
             }

@@ -1,6 +1,6 @@
 # Privacy Policy for Cric Score
 
-**Last Updated:** January 03, 2026
+**Last Updated:** December 22, 2026
 
 We built the **Cric Score** app as a Free app. This SERVICE is provided by **Cric Score** at no cost and is intended for use as is.
 
@@ -33,6 +33,15 @@ I may employ third-party companies and individuals due to the following reasons:
 *   To assist us in analyzing how our Service is used.
 
 I want to inform users of this Service that these third parties have access to your Personal Information. The reason is to perform the tasks assigned to them on our behalf. However, they are obligated not to disclose or use the information for any other purpose.
+
+## Analytics
+
+We use Google Analytics for Firebase to understand how the app is used, so we can improve it. This collects counts and categories of in-app actions, such as:
+*   App screens viewed.
+*   Signing in, starting or completing a match, joining or viewing a live match, sharing a match, backing up or restoring data, and support purchases.
+*   Settings actions (rate the app, contact us, Instagram), language changes, and short error codes when a core feature fails.
+
+This data **excludes personal information**: no names, email addresses, phone numbers, locations, free text you type, or any other data that identifies you personally. Google's own device/advertising identifiers may be included as part of this service; see Google's Privacy Policy at [https://policies.google.com/privacy](https://policies.google.com/privacy) for how Google handles that data.
 
 ## Advertising
 

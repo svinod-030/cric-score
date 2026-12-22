@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORT_OPTIONS } from '../features/support/supportProducts';
 import { useSupportPurchases } from '../features/support/SupportPurchaseProvider';
 import { ScreenBackground } from '../components/ScreenBackground';
+import { logEvent } from '../utils/analytics';
 
 type SettingItemProps = {
     icon: keyof typeof Ionicons.glyphMap;
@@ -89,6 +90,7 @@ export default function SettingsScreen({ route }: any) {
         const success = await backupToDrive();
         setIsBackingUp(false);
 
+        logEvent('backup_action', { action: 'backup', result: success ? 'success' : 'failure' });
         if (success) {
             Alert.alert(t('common.backupSuccess'), t('common.backupSuccessMsg'));
         } else {
@@ -98,10 +100,12 @@ export default function SettingsScreen({ route }: any) {
 
     const toggleLanguage = (lang: string) => {
         i18n.changeLanguage(lang);
+        logEvent('language_changed', { language: lang });
     };
 
     const handlePress = (action: string) => {
         if (action === "Rate App") {
+            logEvent('settings_action', { action: 'rate_app' });
             if (Platform.OS === 'android') {
                 Linking.openURL(APP_CONFIG.STORE_URL_ANDROID);
             } else {
@@ -114,10 +118,12 @@ export default function SettingsScreen({ route }: any) {
             return;
         }
         if (action === "Contact Us") {
+            logEvent('settings_action', { action: 'contact_us' });
             Linking.openURL(`mailto:${APP_CONFIG.SUPPORT_EMAIL}?subject=CricScore Support ${APP_CONFIG.APP_VERSION}`);
             return;
         }
         if (action === "Instagram") {
+            logEvent('settings_action', { action: 'instagram' });
             Linking.openURL(APP_CONFIG.INSTAGRAM_URL);
             return;
         }

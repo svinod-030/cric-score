@@ -19,6 +19,7 @@ import { getMatchScores } from '../features/series/seriesUtils';
 import { useSeriesStore } from '../features/series/useSeriesStore';
 import { computeTally } from '../features/series/seriesUtils';
 import { SeriesResultCard } from '../features/series/components/SeriesResultCard';
+import { logEvent } from '../utils/analytics';
 
 // The result text sits on the picture, so give it a soft shadow instead of a dark band behind it
 const RESULT_SHADOW = { textShadowColor: 'rgba(0,0,0,0.7)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 };
@@ -201,6 +202,7 @@ export default function MatchResultScreen({ navigation, route }: any) {
             };
 
             await Share.open(shareOptions);
+            logEvent('share_match', { source: 'match_result' });
         } catch (error: any) {
             setIsSharing(false);
             if (error.message !== 'User did not share') {
