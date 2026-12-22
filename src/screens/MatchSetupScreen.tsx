@@ -16,6 +16,7 @@ import { useSeriesStore, getActiveSeries } from '../features/series/useSeriesSto
 import { computeTally } from '../features/series/seriesUtils';
 import { MatchTypeToggle } from '../features/series/components/MatchTypeToggle';
 import { SeriesBanner } from '../features/series/components/SeriesBanner';
+import { logEvent, oversBucket } from '../utils/analytics';
 
 export default function MatchSetupScreen({ navigation }: any) {
     const { t } = useTranslation();
@@ -75,6 +76,11 @@ export default function MatchSetupScreen({ navigation }: any) {
         }
         setConfig({ seriesId });
         startMatch();
+        logEvent('match_start', {
+            match_type: isSeries ? 'series' : 'individual',
+            overs_bucket: oversBucket(config.overs),
+            players_per_team: config.playersPerTeam,
+        });
         navigation.navigate('Scoreboard');
     };
 

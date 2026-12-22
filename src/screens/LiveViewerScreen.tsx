@@ -9,6 +9,7 @@ import { ScorecardSection } from '../components/ScorecardSection';
 import { OverSummarySection } from '../components/OverSummarySection';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import { logEvent } from '../utils/analytics';
 
 export default function LiveViewerScreen({ route, navigation }: any) {
     const { matchId } = route.params;
@@ -20,6 +21,7 @@ export default function LiveViewerScreen({ route, navigation }: any) {
         navigation.setOptions({
             title: t('common.liveTitle', { matchId })
         });
+        logEvent('view_live_match');
 
         const unsubscribe = matchSyncService.subscribeToMatch(
             matchId,

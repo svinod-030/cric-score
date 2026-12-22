@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../store/useAuthStore';
 import { signInWithGoogle, signOutGoogle } from '../utils/googleAuth';
 import { useTranslation } from 'react-i18next';
+import { logEvent } from '../utils/analytics';
 
 export default function ProfileScreen({ navigation }: any) {
     const { t } = useTranslation();
@@ -15,9 +16,11 @@ export default function ProfileScreen({ navigation }: any) {
             const result = await signInWithGoogle();
             if (result) {
                 setUser(result.user, result.accessToken);
+                logEvent('login', { method: 'google' });
                 Alert.alert(t('common.success'), t('common.signedInSuccess'));
             }
         } catch (error: any) {
+            logEvent('app_error', { feature: 'auth', error_code: error?.code || 'unknown' });
             Alert.alert(t('common.error'), error.message || t('common.authenticationFailed'));
         }
     };

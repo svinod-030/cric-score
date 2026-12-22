@@ -25,6 +25,7 @@ import { PlayerAvatar } from '../features/teamTheme/components/PlayerAvatar';
 import { MatchCard } from '../components/MatchCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
+import { logEvent } from '../utils/analytics';
 
 
 
@@ -152,6 +153,7 @@ export default function ScoreboardScreen({ navigation }: any) {
                 };
 
                 await Share.open(shareOptions);
+                logEvent('share_match', { source: 'scoreboard' });
             }
         } catch (e: any) {
             if (e.message !== 'User did not share') {

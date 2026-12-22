@@ -19,6 +19,7 @@ import { ScreenBackground } from '../components/ScreenBackground';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useMatchSync } from '../hooks/useMatchSync';
 import { useTranslation } from 'react-i18next';
+import { logEvent } from '../utils/analytics';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function JoinLiveMatchScreen({ navigation }: any) {
@@ -65,6 +66,7 @@ export default function JoinLiveMatchScreen({ navigation }: any) {
 
         const success = await joinMatch(id.trim());
         if (success) {
+            logEvent('join_live_match', { source: idToJoin ? 'qr_scan' : 'manual_id' });
             navigation.navigate('LiveViewer', { matchId: id.trim() });
         }
     };

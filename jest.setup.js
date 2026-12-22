@@ -146,6 +146,14 @@ jest.mock('react-i18next', () => ({
     },
 }));
 
+// Mock @react-native-firebase/analytics (modular API: getAnalytics() + free functions)
+jest.mock('@react-native-firebase/analytics', () => ({
+    __esModule: true,
+    getAnalytics: jest.fn(() => ({})),
+    logEvent: jest.fn(() => Promise.resolve()),
+    setAnalyticsCollectionEnabled: jest.fn(() => Promise.resolve()),
+}));
+
 // Mock react-native-share
 jest.mock('react-native-share', () => ({
     default: {

@@ -12,6 +12,7 @@ import { MatchThemeProvider } from '../../teamTheme/MatchThemeContext';
 import { MatchBanner } from '../../teamTheme/components/MatchBanner';
 import { PlayerAvatar } from '../../teamTheme/components/PlayerAvatar';
 import { computeSeriesAwards, computeTally, deriveSeries, getMatchScores, getSeriesMatches } from '../seriesUtils';
+import { logEvent } from '../../../utils/analytics';
 
 const AWARD_STYLE = {
     mvp: { icon: 'star', color: '#EAB308', labelKey: 'common.playerOfSeries' },
@@ -85,6 +86,7 @@ export default function SeriesSummaryScreen({ navigation, route }: any) {
                 url: uri,
                 type: 'image/png',
             });
+            logEvent('share_match', { source: 'series_summary' });
         } catch (error: any) {
             setIsSharing(false);
             if (error.message !== 'User did not share') {

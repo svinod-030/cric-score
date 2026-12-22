@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 jest.mock('@react-navigation/native', () => ({
     NavigationContainer: ({ children }: any) => children,
     createNavigationContainerRef: () => ({ current: null }),
+    useNavigationContainerRef: () => ({ current: null, getCurrentRoute: () => undefined }),
 }));
 
 jest.mock('@react-navigation/native-stack', () => ({

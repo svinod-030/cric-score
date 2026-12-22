@@ -6,6 +6,14 @@ import { calculateMatchResult, processBall } from '../utils/scoringUtils';
 import { getDefaultPlayerName } from '../utils/playerNameUtils';
 import { matchSyncService } from '../services/matchSyncService';
 import { useAuthStore } from './useAuthStore';
+import { logEvent } from '../utils/analytics';
+
+const logMatchComplete = (config: MatchConfig, winner: string) => {
+    logEvent('match_complete', {
+        match_type: config.seriesId ? 'series' : 'individual',
+        result_type: winner === 'Draw' ? 'draw' : 'win',
+    });
+};
 
 interface MatchStore {
     config: MatchConfig;
@@ -299,6 +307,9 @@ export const useMatchStore = create<MatchStore>()(
                     } else {
                         const matchResult = calculateMatchResult(state, config);
                         const completedMatch = { ...state, matchResult, isPlaying: false, completedAt: new Date().toISOString() };
+                        if (matchResult) {
+                            logMatchComplete(config, matchResult.winner);
+                        }
 
                         return {
                             state: completedMatch,
@@ -319,6 +330,7 @@ export const useMatchStore = create<MatchStore>()(
                             ...nextState,
                             completedAt: new Date().toISOString()
                         };
+                        logMatchComplete(store.config, nextState.matchResult.winner);
                         return {
                             state: completedMatch,
                             history: [completedMatch, ...store.history],
